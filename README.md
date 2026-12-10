@@ -10,18 +10,25 @@ MVP of the design in `notes/capture/macOS color e-ink filter app.md`.
 
 Toggle with the menu bar icon (book) or **⌃⌥⌘E** from anywhere.
 
-## Modes
+Settings has two tabs:
 
-- **Full (shader):** ScreenCaptureKit stream per display → Metal shader → click-through overlay above everything.
-  Shader: 2×2 coarse chroma layer, linear-light desaturation, S-curve, black level → paper white,
-  quantise to N levels with 4×4 Bayer dither, static paper grain. Needs Screen Recording permission.
-- **Lite (overlay only):** paper-colour tint + static grain overlay. Lifts blacks and warms the screen; can't desaturate.
-  No permission and no lag.
+- **General:** launch at login, the global shortcut (record a new one, reset, or clear), and a daily schedule
+  that applies a preset or turns the filter off at set times.
+- **Appearance:** presets (gallery with previews; create, duplicate, rename, update, delete your own) and the
+  saturation, paper colour, black level and grain controls.
 
-Presets: Kaleido 3, Gallery 3, Soft paper. Every value is adjustable live in Settings.
+## How it works
+
+- **Saturation:** turns on the macOS Accessibility grayscale colour filter at a partial intensity
+  (100% − saturation), through the undocumented MediaAccessibility `MADisplayFilterPref*` functions.
+  Your original colour filter settings are saved and restored on turn-off, quit, or next launch after a crash.
+- **Paper white, black level, grain:** a click-through overlay above every window blends in the paper
+  colour (lifting blacks, warming whites) and a static grain texture.
+
+No Screen Recording or other permission, no lag. Presets: Default, Office, Color e-ink, Gallery, Mono e-ink, Evening, plus your own saved presets.
 
 ## Notes
 
-- Ad-hoc signed: macOS may ask for Screen Recording again after each rebuild.
-- DRM video shows black in Full mode; use Lite mode for it.
-- Not in this MVP yet: ICC-profile desaturation for Lite mode, ghosting / page flash, turning off temporal dithering, launch at login.
+- While on, System Settings › Accessibility › Display › Color Filters shows as on (same setting).
+- Not in this MVP yet: turning off temporal dithering.
+- Launch at login registers the app at its current path; move it to /Applications first.

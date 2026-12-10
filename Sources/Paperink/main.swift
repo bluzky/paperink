@@ -1,5 +1,4 @@
 import AppKit
-import Carbon.HIToolbox
 import Combine
 import SwiftUI
 
@@ -8,10 +7,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var manager: FilterManager!
     private var statusItem: NSStatusItem!
     private var settingsWindow: NSWindow?
-    private var hotKey: EventHotKeyRef?
+    private var scheduler: Scheduler!
     private var bag = Set<AnyCancellable>()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        _ = SystemColorFilter.shared  // restores the user's colour filter if we crashed last time
         manager = FilterManager()
 
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
@@ -26,7 +26,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
             .store(in: &bag)
 
-        registerHotKey()
+        HotKeyCenter.shared.onPress = { Settings.shared.enabled.toggle() }
+        settings.$hotKey.removeDuplicates()
+            .sink { HotKeyCenter.shared.register($0) }
+            .store(in: &bag)
+
+        scheduler = Scheduler()
+    }
+
+    // Opening the app again (Finder, `open`, Spotlight) shows Settings, since there is no Dock icon.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        openSettings()
+        return false
     }
 
     func applicationWillTerminate(_ notification: Notification) {
@@ -37,25 +48,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
 
-        let toggle = NSMenuItem(title: "E-ink filter", action: #selector(toggle), keyEquivalent: "e")
-        toggle.keyEquivalentModifierMask = [.control, .option, .command]
+        let toggle = NSMenuItem(title: "E-ink filter", action: #selector(toggle), keyEquivalent: "")
+        if let (key, mods) = settings.hotKey.menuKeyEquivalent {
+            toggle.keyEquivalent = key
+            toggle.keyEquivalentModifierMask = mods
+        }
         toggle.state = settings.enabled ? .on : .off
         menu.addItem(toggle)
         menu.addItem(.separator())
 
-        menu.addItem(NSMenuItem.sectionHeader(title: "Mode"))
-        for mode in FilterMode.allCases {
-            let item = NSMenuItem(title: mode.title, action: #selector(pickMode(_:)), keyEquivalent: "")
-            item.representedObject = mode.rawValue
-            item.state = settings.mode == mode ? .on : .off
-            menu.addItem(item)
-        }
-        menu.addItem(.separator())
-
         menu.addItem(NSMenuItem.sectionHeader(title: "Preset"))
-        for (i, p) in Preset.all.enumerated() {
+        let current = settings.currentPreset?.name
+        for (i, p) in settings.allPresets.enumerated() {
+            if i == Preset.builtIn.count { menu.addItem(.separator()) }  // custom presets below
             let item = NSMenuItem(title: p.name, action: #selector(pickPreset(_:)), keyEquivalent: "")
             item.tag = i
+            item.state = p.name == current ? .on : .off
+            item.toolTip = p.note
             menu.addItem(item)
         }
         menu.addItem(.separator())
@@ -69,18 +78,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc func toggle() { settings.enabled.toggle() }
 
-    @objc private func pickMode(_ sender: NSMenuItem) {
-        if let raw = sender.representedObject as? String, let m = FilterMode(rawValue: raw) {
-            settings.mode = m
-        }
-    }
-
     @objc private func pickPreset(_ sender: NSMenuItem) {
-        settings.apply(Preset.all[sender.tag])
+        let presets = settings.allPresets
+        guard presets.indices.contains(sender.tag) else { return }
+        settings.apply(presets[sender.tag])
         if !settings.enabled { settings.enabled = true }
     }
 
-    @objc private func openSettings() {
+    @objc func openSettings() {
         if settingsWindow == nil {
             let w = NSWindow(contentViewController: NSHostingController(rootView: SettingsView()))
             w.title = "Paperink"
@@ -91,18 +96,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         NSApp.activate(ignoringOtherApps: true)
         settingsWindow?.makeKeyAndOrderFront(nil)
-    }
-
-    // ⌃⌥⌘E toggles the filter from anywhere (Carbon hot keys need no Accessibility permission).
-    private func registerHotKey() {
-        var spec = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
-        InstallEventHandler(GetApplicationEventTarget(), { _, _, _ in
-            DispatchQueue.main.async { Settings.shared.enabled.toggle() }
-            return noErr
-        }, 1, &spec, nil, nil)
-        let id = EventHotKeyID(signature: OSType(0x5049_4E4B), id: 1)  // 'PINK'
-        RegisterEventHotKey(UInt32(kVK_ANSI_E), UInt32(cmdKey | optionKey | controlKey),
-                            id, GetApplicationEventTarget(), 0, &hotKey)
+        // Don't focus a control on open: focusing one scrolls the form away from the top.
+        settingsWindow?.makeFirstResponder(nil)
     }
 }
 

@@ -1,46 +1,52 @@
 import SwiftUI
 
 struct SettingsView: View {
+    var body: some View {
+        TabView {
+            GeneralView()
+                .tabItem { Label("General", systemImage: "gearshape") }
+            AppearanceView()
+                .tabItem { Label("Appearance", systemImage: "paintpalette") }
+        }
+        .frame(width: 560, height: 600)
+        .padding(.top, 8)
+    }
+}
+
+struct AppearanceView: View {
     @ObservedObject var s = Settings.shared
 
     var body: some View {
         Form {
             Section {
-                Toggle("Filter on", isOn: $s.enabled)
-                Picker("Mode", selection: $s.mode) {
-                    ForEach(FilterMode.allCases) { Text($0.title).tag($0) }
-                }
-                HStack {
-                    Text("Preset")
-                    Spacer()
-                    ForEach(Preset.all, id: \.name) { p in
-                        Button(p.name) { s.apply(p) }
+                PresetGallery(s: s)
+            }
+
+            Section("Paper") {
+                slider("Saturation", $s.saturation, 0...1, "%.0f%%", 100)
+                LabeledContent("Paper colour") {
+                    HStack(spacing: 6) {
+                        ForEach(paperSwatches, id: \.self) { hex in swatch(hex) }
+                        Divider().frame(height: 18)
+                        ColorPicker("", selection: paperBinding, supportsOpacity: false).labelsHidden()
                     }
                 }
+                slider("Black level", $s.blackLevel, 0...0.3, "%.2f")
+            }
+
+            Section {
+                slider("Grain intensity", $s.grain, 0...0.25, "%.2f")
+                slider("Grain density", $s.grainDensity, 0.5...2, "%.0f%%", 100)
+            } header: {
+                Text("Texture")
             } footer: {
-                Text(s.mode == .full
-                     ? "Full mode runs every control below. Needs Screen Recording; adds about a frame of lag."
-                     : "Lite mode only uses black level, paper colour and grain. No lag, no permission.")
+                Text("Saturation uses the macOS grayscale colour filter at partial strength. Paper colour and black level remap the display's output curves. Grain is a click-through layer. No lag, no permissions.")
                     .font(.caption).foregroundStyle(.secondary)
-            }
-
-            Section("Colour") {
-                slider("Saturation", $s.saturation, 0...1, "%.0f%%", 100)
-                ColorPicker("Paper white", selection: paperBinding, supportsOpacity: false)
-                slider("Black level", $s.blackLevel, 0...0.4, "%.2f")
-                slider("Contrast curve", $s.contrastCurve, 0...1, "%.2f")
-            }
-
-            Section("Panel") {
-                slider("Levels per channel", $s.levels, 2...64, "%.0f")
-                slider("Dither", $s.dither, 0...1, "%.2f")
-                slider("Paper grain", $s.grain, 0...0.25, "%.2f")
-                Toggle("Coarse colour layer (2×2 chroma)", isOn: $s.coarseColor)
+                    .multilineTextAlignment(.leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
         .formStyle(.grouped)
-        .frame(width: 440)
-        .fixedSize(horizontal: false, vertical: true)
     }
 
     private func slider(_ title: String, _ value: Binding<Double>, _ range: ClosedRange<Double>,
@@ -52,6 +58,20 @@ struct SettingsView: View {
                     .monospacedDigit().frame(width: 44, alignment: .trailing)
             }
         }
+    }
+
+    private func swatch(_ hex: UInt32) -> some View {
+        let c = Color(.sRGB, red: Double((hex >> 16) & 0xFF) / 255,
+                      green: Double((hex >> 8) & 0xFF) / 255, blue: Double(hex & 0xFF) / 255)
+        let selected = s.isPaper(hex: hex)
+        return Button { s.setPaper(hex: hex) } label: {
+            Circle().fill(c)
+                .overlay(Circle().strokeBorder(selected ? Color.accentColor : Color.black.opacity(0.15),
+                                               lineWidth: selected ? 2 : 1))
+                .frame(width: 20, height: 20)
+        }
+        .buttonStyle(.plain)
+        .help(String(format: "#%06X", hex))
     }
 
     private var paperBinding: Binding<Color> {
