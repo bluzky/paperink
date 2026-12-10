@@ -7,6 +7,8 @@ struct SettingsView: View {
                 .tabItem { Label("General", systemImage: "gearshape") }
             AppearanceView()
                 .tabItem { Label("Appearance", systemImage: "paintpalette") }
+            AboutView()
+                .tabItem { Label("About", systemImage: "info.circle") }
         }
         .frame(width: 560, height: 600)
         .padding(.top, 8)

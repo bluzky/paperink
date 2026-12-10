@@ -8,14 +8,18 @@ MVP of the design in `notes/capture/macOS color e-ink filter app.md`.
     ./build-app.sh
     open build/Paperink.app
 
+Run the tests with `swift test` (Swift Testing; covers presets, settings persistence and custom preset
+management, the schedule, and hot key recording).
+
 Toggle with the menu bar icon (book) or **⌃⌥⌘E** from anywhere.
 
-Settings has two tabs:
+Settings has three tabs:
 
 - **General:** launch at login, the global shortcut (record a new one, reset, or clear), and a daily schedule
   that applies a preset or turns the filter off at set times.
 - **Appearance:** presets (gallery with previews; create, duplicate, rename, update, delete your own) and the
   saturation, paper colour, black level and grain controls.
+- **About:** version and links to the source and issue tracker.
 
 ## How it works
 

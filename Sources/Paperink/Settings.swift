@@ -55,7 +55,7 @@ let paperSwatches: [UInt32] = [0xFBFBFB, 0xF7F6F3, 0xF5F1E7, 0xF0ECE4, 0xEFE6D4,
 /// User settings, persisted in UserDefaults.
 final class Settings: ObservableObject {
     static let shared = Settings()
-    private let d = UserDefaults.standard
+    private let d: UserDefaults
 
     @Published var enabled: Bool { didSet { d.set(enabled, forKey: "enabled") } }
     @Published var saturation: Double { didSet { d.set(saturation, forKey: "saturation") } }
@@ -80,7 +80,9 @@ final class Settings: ObservableObject {
         didSet { d.set(try? JSONEncoder().encode(scheduleRules), forKey: "scheduleRules") }
     }
 
-    private init() {
+    /// `defaults` is injectable so tests can use a throwaway store.
+    init(defaults: UserDefaults = .standard) {
+        d = defaults
         let p = Preset.builtIn[0]
         d.register(defaults: [
             "enabled": false,

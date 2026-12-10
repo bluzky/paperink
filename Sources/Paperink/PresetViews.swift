@@ -140,14 +140,7 @@ struct PresetGallery: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Text("Presets").font(.headline)
-                Spacer()
-                Button(action: newFromCurrent) {
-                    Label("New Preset", systemImage: "plus")
-                }
-                .help("Save the current settings as a new preset")
-            }
+            Text("Presets").font(.headline)
             grid(Preset.builtIn)
             if !s.customPresets.isEmpty {
                 Text("My Presets").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)

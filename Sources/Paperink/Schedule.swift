@@ -22,12 +22,21 @@ struct ScheduleRule: Codable, Identifiable, Equatable {
 /// rules change, it catches up to the rule that should currently be in effect. A manual change
 /// after that is left alone until the next rule's time.
 final class Scheduler {
-    private let settings = Settings.shared
+    private let settings: Settings
+    private let defaults: UserDefaults
+    private let now: () -> Date
     private var timer: Timer?
     private var bag = Set<AnyCancellable>()
     private let lastKey = "scheduleLastApplied"
 
-    init() {
+    /// `observe: false` skips the timer and notifications, so tests drive `tick()` themselves.
+    init(settings: Settings = .shared, defaults: UserDefaults = .standard,
+         now: @escaping () -> Date = Date.init, observe: Bool = true) {
+        self.settings = settings
+        self.defaults = defaults
+        self.now = now
+        guard observe else { return }
+
         Publishers.CombineLatest(settings.$scheduleEnabled, settings.$scheduleRules)
             .debounce(for: .milliseconds(300), scheduler: DispatchQueue.main)
             .sink { [weak self] _ in self?.tick() }
@@ -56,12 +65,12 @@ final class Scheduler {
         return (sorted.last!, cal.date(byAdding: .day, value: -1, to: today)!)
     }
 
-    private func tick() {
+    func tick() {
         guard settings.scheduleEnabled,
-              let (rule, day) = Self.activeRule(in: settings.scheduleRules) else { return }
+              let (rule, day) = Self.activeRule(in: settings.scheduleRules, at: now()) else { return }
         let key = "\(rule.id.uuidString)@\(Int(day.timeIntervalSince1970))"
-        guard UserDefaults.standard.string(forKey: lastKey) != key else { return }
-        UserDefaults.standard.set(key, forKey: lastKey)
+        guard defaults.string(forKey: lastKey) != key else { return }
+        defaults.set(key, forKey: lastKey)
 
         switch rule.action {
         case .off:
