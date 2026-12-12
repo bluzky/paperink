@@ -26,8 +26,10 @@ Settings has three tabs:
 - **Saturation:** turns on the macOS Accessibility grayscale colour filter at a partial intensity
   (100% − saturation), through the undocumented MediaAccessibility `MADisplayFilterPref*` functions.
   Your original colour filter settings are saved and restored on turn-off, quit, or next launch after a crash.
-- **Paper white, black level, grain:** a click-through overlay above every window blends in the paper
-  colour (lifting blacks, warming whites) and a static grain texture.
+- **Paper white and black level:** remaps each colour channel through the display's gamma tables, so
+  white becomes the paper colour and black becomes a slightly tinted black level. macOS puts the normal
+  tables back when the app quits, even after a crash.
+- **Grain:** a click-through overlay above every window adds a static grain texture.
 
 No Screen Recording or other permission, no lag. Presets: Default, Office, Color e-ink, Gallery, Mono e-ink, Evening, plus your own saved presets.
 
