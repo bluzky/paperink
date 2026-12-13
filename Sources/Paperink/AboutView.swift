@@ -14,12 +14,10 @@ struct AboutView: View {
         Form {
             Section {
                 VStack(spacing: 10) {
-                    Image(systemName: "book.pages.fill")
-                        .font(.system(size: 52, weight: .light))
-                        .foregroundStyle(Color(.sRGB, red: 0.45, green: 0.38, blue: 0.28))
-                        .frame(width: 96, height: 96)
-                        .background(RoundedRectangle(cornerRadius: 22).fill(Color(.sRGB, red: 0.96, green: 0.945, blue: 0.906)))
-                        .overlay(RoundedRectangle(cornerRadius: 22).strokeBorder(.primary.opacity(0.1)))
+                    // The bundle's AppIcon.icns (see build-app.sh); a generic icon under `swift run`.
+                    Image(nsImage: NSApp.applicationIconImage)
+                        .resizable()
+                        .frame(width: 112, height: 112)
                     Text("Paperink").font(.title.weight(.semibold))
                     Text(version).font(.callout).foregroundStyle(.secondary).textSelection(.enabled)
                     Text("Makes your whole Mac screen look like colour e-paper: muted colour, warm paper white, soft blacks and a fine grain.")
