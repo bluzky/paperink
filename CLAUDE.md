@@ -10,7 +10,8 @@ pipeline features, never screen capture. Keep it that way.
 
 ## Commands
 
-    ./build-app.sh                 # release build → build/Paperink.app (Info.plist written inline, ad hoc signed)
+    ./build-app.sh                 # release build → build/Paperink.app (Info.plist written inline, AppIcon.icns
+                                   # = Assets/AppIcon.png on a warm tile via scripts/app-icon.swift, ad hoc signed)
     open build/Paperink.app
     swift build                    # debug build only
     swift test                     # all tests (Swift Testing, not XCTest)
@@ -53,6 +54,17 @@ properties persist to UserDefaults in `didSet`. Everything else reacts to it thr
 (`currentPreset` uses `sameValues`, tolerance 0.003); `basePresetName` remembers the last applied preset so
 the UI can show "Modified from X". Custom preset names can't collide with built-ins or each other
 (`nameProblem`); renaming a preset also rewrites `basePresetName` and any schedule rules that reference it.
+
+## Windows port (`windows/`)
+
+A separate Rust crate (`windows/README.md`), not part of the Swift package. Portable logic, unit-tested
+with `cargo test` on any OS, lives in `model.rs`, `schedule.rs`, `hotkey.rs`, `color.rs`, `icon.rs` and `store.rs`. The
+Win32 layer (`src/win/`) only compiles on Windows; check it from a Mac with
+`cargo clippy --target x86_64-pc-windows-msvc`. Saturation, paper colour and black level are all one
+`MagSetFullscreenColorEffect` matrix. Settings are a JSON file. The settings window (`ui.rs`, egui) runs as a
+separate process (`paperink --settings`) and pings the tray app to reload after each save. Preview it on a Mac
+with `cargo run -- --settings`. The icon is `Assets/AppIcon.png` on the same warm tile as the Mac app
+(`scripts/app-icon.swift --rounded`), rendered into `windows/assets/icon-*.png`; `build.rs` writes the exe's `.res` icon itself. Keep preset values and schedule behaviour in step with the Swift app.
 
 ## Testing conventions
 
